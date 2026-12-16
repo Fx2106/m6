@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 
 import TeamManager from "@/components/TeamManager";
+import { getTeam } from "@/lib/team-store";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Mi equipo",
@@ -8,6 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default function TeamPage() {
+  // El servidor obtiene el equipo antes de renderizar
+  const initialTeam = getTeam();
+
   return (
     <main className="mx-auto max-w-7xl px-6 pb-24 pt-16">
 
@@ -22,13 +28,13 @@ export default function TeamPage() {
         </h1>
 
         <p className="mt-4 max-w-xl text-sm leading-7 text-slate-400">
-          Aquí puedes consultar los Pokémon que has seleccionado,
-          eliminar integrantes y construir tu equipo definitivo.
+          Consulta los Pokémon seleccionados, elimina integrantes
+          y construye tu equipo definitivo.
         </p>
 
       </div>
 
-      <TeamManager />
+      <TeamManager initialTeam={initialTeam} />
 
     </main>
   );

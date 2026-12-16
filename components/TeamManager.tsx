@@ -1,10 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
 import type { TeamPokemon } from "@/lib/pokeapi";
+
+interface TeamManagerProps {
+  initialTeam: TeamPokemon[];
+}
 
 interface TeamResponse {
   team?: TeamPokemon[];
@@ -12,41 +16,13 @@ interface TeamResponse {
   message?: string;
 }
 
-export default function TeamManager() {
-  const [team, setTeam] = useState<TeamPokemon[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function TeamManager({
+  initialTeam,
+}: TeamManagerProps) {
+
+  const [team, setTeam] = useState<TeamPokemon[]>(initialTeam);
   const [message, setMessage] = useState("");
 
-  // Obtener el equipo desde nuestra API
-  const loadTeam = useCallback(async () => {
-    try {
-      const response = await fetch("/api/team", {
-        cache: "no-store",
-      });
-
-      const data: TeamResponse = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.error ?? "Error al cargar el equipo"
-        );
-      }
-
-      setTeam(data.team ?? []);
-
-    } catch {
-      setMessage("No se pudo cargar el equipo.");
-
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadTeam();
-  }, [loadTeam]);
-
-  // Eliminar un Pokémon
   async function removePokemon(name: string) {
     setMessage("");
 
@@ -69,17 +45,13 @@ export default function TeamManager() {
       setTeam(data.team ?? []);
       setMessage(data.message ?? "Pokémon eliminado.");
 
-    } catch {
-      setMessage("No se pudo eliminar el Pokémon.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Error al eliminar Pokémon."
+      );
     }
-  }
-
-  if (loading) {
-    return (
-      <p className="py-16 text-center text-slate-400">
-        Cargando tu equipo...
-      </p>
-    );
   }
 
   return (
@@ -142,6 +114,7 @@ export default function TeamManager() {
               </button>
 
             </div>
+
           </div>
         ))}
 

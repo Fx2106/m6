@@ -136,7 +136,23 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const removed = removeFromTeam(name.toLowerCase());
+  const normalizedName = name.trim().toLowerCase();
+
+  if (
+    !/^[a-z0-9-]+$/.test(normalizedName) ||
+    normalizedName.length > 50
+  ) {
+    return NextResponse.json(
+      {
+        error: "El nombre del Pokémon no es válido.",
+      },
+      {
+        status: 400,
+      }
+    );
+  }
+
+  const removed = removeFromTeam(normalizedName);
 
   if (!removed) {
     return NextResponse.json(
@@ -150,7 +166,7 @@ export async function DELETE(request: Request) {
   }
 
   return NextResponse.json({
-    message: `${name} eliminado del equipo.`,
+    message: `${normalizedName} eliminado del equipo.`,
     team: getTeam(),
   });
 }
