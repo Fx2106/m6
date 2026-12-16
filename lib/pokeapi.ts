@@ -18,12 +18,14 @@ export interface Pokemon extends PokemonSummary {
   }[];
 }
 
+interface PokemonListItem {
+  name: string;
+  url: string;
+}
+
 interface PokemonListResponse {
   count: number;
-  results: {
-    name: string;
-    url: string;
-  }[];
+  results: PokemonListItem[];
 }
 
 interface PokemonApiResponse {
@@ -60,40 +62,122 @@ function getOfficialArtwork(id: number): string {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 }
 
-// Obtener una lista de Pokémon
-export async function getPokemonList(
-  limit: number = 18
+// Transformar resultados de PokeAPI en tarjetas completas
+async function mapPokemonSummaries(
+  results: PokemonListItem[]
 ): Promise<PokemonSummary[]> {
+
+  return Promise.all(
+    results.map(async (item) => {
+      const response = await fetch(item.url, {
+        next: { revalidate: 3600 },
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `No se pudieron cargar los datos de ${item.name}`
+        );
+      }
+
+      const details: PokemonApiResponse = await response.json();
+
+      return {
+        id: details.id,
+        name: details.name,
+        image:
+          details.sprites.other?.["official-artwork"]?.front_default ??
+          details.sprites.front_default ??
+          getOfficialArtwork(details.id),
+        types: details.types.map((type) => type.type.name),
+      };
+    })
+  );
+}
+
+// Obtener una página del catálogo
+export async function getPokemonPage(
+  limit: number = 24,
+  offset: number = 0
+): Promise<{
+  pokemon: PokemonSummary[];
+  total: number;
+}> {
+
   const response = await fetch(
-    `${API_URL}/pokemon?limit=${limit}&offset=0`,
+    `${API_URL}/pokemon?limit=${limit}&offset=${offset}`,
     {
       next: { revalidate: 3600 },
     }
   );
 
   if (!response.ok) {
-    throw new Error("No se pudo cargar la Pokédex");
+    throw new Error("No se pudo cargar la Pokédex.");
   }
 
   const data: PokemonListResponse = await response.json();
 
-  return data.results.map((pokemon) => {
-    const parts = pokemon.url.split("/").filter(Boolean);
-    const id = Number(parts[parts.length - 1]);
+  const pokemon = await mapPokemonSummaries(data.results);
 
-    return {
-      id,
-      name: pokemon.name,
-      image: getOfficialArtwork(id),
-      types: [],
-    };
-  });
+  return {
+    pokemon,
+    total: data.count,
+  };
 }
 
-// Obtener los datos completos de un Pokémon
+// Buscar Pokémon por coincidencia en su nombre
+export async function searchPokemonPage(
+  query: string,
+  limit: number = 24,
+  offset: number = 0
+): Promise<{
+  pokemon: PokemonSummary[];
+  total: number;
+}> {
+
+  const response = await fetch(
+    `${API_URL}/pokemon?limit=2000&offset=0`,
+    {
+      next: { revalidate: 3600 },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("No se pudo realizar la búsqueda.");
+  }
+
+  const data: PokemonListResponse = await response.json();
+
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const matches = data.results.filter((pokemon) =>
+    pokemon.name.includes(normalizedQuery)
+  );
+
+  const selected = matches.slice(offset, offset + limit);
+
+  const pokemon = await mapPokemonSummaries(selected);
+
+  return {
+    pokemon,
+    total: matches.length,
+  };
+}
+
+// Versión sencilla para reutilizar en la página principal
+export async function getPokemonList(
+  limit: number = 18
+): Promise<PokemonSummary[]> {
+
+  const result = await getPokemonPage(limit, 0);
+
+  return result.pokemon;
+}
+
+// Obtener la ficha completa de un Pokémon
 export async function getPokemon(
   name: string
 ): Promise<Pokemon | null> {
+
   const safeName = encodeURIComponent(name.toLowerCase().trim());
 
   const response = await fetch(
@@ -108,7 +192,7 @@ export async function getPokemon(
   }
 
   if (!response.ok) {
-    throw new Error("Error al consultar PokeAPI");
+    throw new Error("Error al consultar PokeAPI.");
   }
 
   const data: PokemonApiResponse = await response.json();
