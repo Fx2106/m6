@@ -21,6 +21,8 @@ La IA ha ayudado especialmente en:
 
 La IA se ha utilizado como una herramienta de apoyo y aprendizaje, revisando el código generado, realizando pruebas en el entorno local y adaptando las soluciones cuando ha sido necesario.
 
+Un promt fue por ejemplo: "primero de too hazme un resumen de lo q me pide la m6 en lenguaje humano"
+
 ## Autopsia
 
 ### 1. Separación entre Server Components y Client Components
