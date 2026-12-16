@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GameDex — Misión M6: Boss Final
 
-## Getting Started
+## Descripción de la misión
 
-First, run the development server:
+GameDex es una aplicación web desarrollada con Next.js 16 que permite explorar el universo Pokémon mediante una Pokédex interactiva. Los usuarios pueden consultar fichas individuales, visualizar estadísticas y tipos de cada Pokémon y crear su propio equipo personalizado de hasta seis integrantes.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+El proyecto utiliza PokeAPI para obtener información y desarrolla una API propia para gestionar los equipos mediante peticiones HTTP.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Uso de IA
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+La mayor parte del desarrollo de esta misión se ha realizado con ayuda de herramientas de inteligencia artificial, principalmente ChatGPT, que se ha utilizado como apoyo durante la planificación, estructuración y programación del proyecto.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+La IA ha ayudado especialmente en:
 
-## Learn More
+- Diseñar la estructura de carpetas y la arquitectura de la aplicación.
+- Generar componentes de React y páginas con Next.js.
+- Implementar la conexión con PokeAPI.
+- Desarrollar los Route Handlers para gestionar el equipo.
+- Aplicar los estilos con Tailwind CSS.
+- Identificar errores y proponer soluciones durante el desarrollo.
 
-To learn more about Next.js, take a look at the following resources:
+La IA se ha utilizado como una herramienta de apoyo y aprendizaje, revisando el código generado, realizando pruebas en el entorno local y adaptando las soluciones cuando ha sido necesario.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Autopsia
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 1. Separación entre Server Components y Client Components
 
-## Deploy on Vercel
+Una de las decisiones de diseño más importantes ha sido utilizar Server Components por defecto para obtener los datos de Pokémon desde PokeAPI.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Sin embargo, para los componentes que necesitan interacción con el usuario, como `AddToTeamButton` y `TeamManager`, he utilizado Client Components mediante la directiva `"use client"`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+He elegido esta separación porque no todos los componentes necesitan ejecutarse en el navegador. Así se reduce el JavaScript enviado al cliente y se mantiene la interactividad únicamente donde es necesaria.
+
+La alternativa habría sido convertir toda la aplicación en Client Components, pero habría supuesto enviar más código al navegador y utilizar estado y efectos incluso en componentes que no los necesitan.
+
+### 2. Gestión del equipo mediante Route Handlers y almacenamiento en memoria
+
+Otra decisión ha sido separar la gestión del equipo en dos partes: los Route Handlers, situados en `app/api/team/route.ts`, y la lógica de almacenamiento, implementada en `lib/team-store.ts`.
+
+He elegido esta arquitectura para separar las peticiones HTTP de las operaciones sobre los datos. De esta forma, cada método tiene una responsabilidad concreta: GET consulta el equipo, POST añade Pokémon y DELETE elimina integrantes.
+
+Como alternativa, podría haber gestionado todo el equipo directamente desde el navegador utilizando estado de React. Sin embargo, he preferido implementar una API propia para practicar la comunicación entre cliente y servidor que exige la misión.
+
+El almacenamiento actual utiliza memoria del servidor, por lo que los datos no tienen persistencia garantizada entre reinicios, instancias o despliegues. En una aplicación real sería conveniente sustituirlo por una base de datos.
